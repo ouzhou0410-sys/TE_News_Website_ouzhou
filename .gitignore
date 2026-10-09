@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+ENV/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# Generated output (crawler results)
+output/
+summaries_*.json
+
+# Debug files
+*.html
+debug_*.html
+
+# Selenium / WebDriver cache
+.wdm/
+
+# Test and example files
+test_*.py
+example_*.py
+quick_start_*.py
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment (contains API keys)
+.env
+
+# Local runtime and backups
+.venv/
+.drivers/
+*.bak

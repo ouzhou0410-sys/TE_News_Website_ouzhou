@@ -1,0 +1,92 @@
+# ============================================================
+# GitHub Actions - 汽车新闻爬虫 & AI 工作流 定时调度
+# ============================================================
+# 触发方式：
+#   1. 定时触发：每天北京时间 08:00（UTC 00:00）
+#   2. 手动触发：GitHub 仓库页 → Actions → Auto Crawler → Run workflow
+#
+# 需要配置的 Secrets（仓库 Settings → Secrets → Actions）：
+#   SILICONFLOW_API_KEY  - 硅基流动 API Key（AI 总结用）
+#   DB_API_KEY           - 数据库推送 API Key（可选）
+# ============================================================
+
+name: Auto Crawler
+
+on:
+  schedule:
+    # 每天 UTC 00:00 = 北京时间 08:00
+    - cron: '0 0 * * *'
+  workflow_dispatch:  # 支持手动触发
+
+jobs:
+  crawl-and-process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # 1. 拉取代码
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. 安装 Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+          cache: 'pip'
+
+      # 3. 安装依赖
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # 4. 安装 Chrome (保持不变，用于运行浏览器)
+      - name: Setup Chrome
+        run: |
+          wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
+          echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
+
+      # 5. 使用专用 Action 安装 ChromeDriver (核心修复点)
+      - name: Setup Chromedriver
+        uses: nanasess/setup-chromedriver@v2
+
+      # 6. 验证 Selenium 环境（确保所有依赖正确安装）
+      - name: Verify Selenium Setup
+        run: |
+          echo "Checking Python and Selenium..."
+          python -c "import selenium; print(f'Selenium version: {selenium.__version__}')"
+          python -c "import webdriver_manager; print(f'webdriver-manager available')"
+          echo "Chrome version:"
+          google-chrome --version
+          echo "ChromeDriver version:"
+          chromedriver --version
+
+      # 7. Selenium 环境完整测试
+      - name: Test Selenium Environment
+        run: python verify_selenium_setup.py
+
+      # 8. 创建 .env 文件（从 GitHub Secrets 读取）
+      - name: Create .env file
+        run: |
+          cat > .env << 'EOF'
+          SILICONFLOW_API_KEY=${{ secrets.SILICONFLOW_API_KEY }}
+          SILICONFLOW_API_URL=https://api.siliconflow.cn/v1/chat/completions
+          SILICONFLOW_MODEL=deepseek-ai/DeepSeek-V3
+          OUTPUT_FOLDER=output
+          MAX_CONCURRENT_REQUESTS=5
+          REQUEST_TIMEOUT=60
+          RETRY_TIMES=3
+          LOG_LEVEL=INFO
+          LOG_FILE=workflow.log
+          DB_ENDPOINT=${{ secrets.DB_ENDPOINT }}
+          DB_API_KEY=${{ secrets.DB_API_KEY }}
+          EOF
+
+      # 9. 确保 output 目录存在
+      - name: Create output directory
+        run: mkdir -p output
+
+      # 10. 运行全自动调度脚本
+      - name: Run auto crawler
+        run: python auto_run.py
