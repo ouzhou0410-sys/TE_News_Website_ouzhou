@@ -92,7 +92,7 @@ pythonProject4/
 ├── output/                     # 爬虫输出 → 工作流输入
 │
 ├── .env                        # 环境变量（真实 API Key，勿提交）
-├── .env_example                # 环境变量示例（提交到仓库）
+├── .env.example                # 环境变量示例（提交到仓库）
 ├── requirements.txt            # Python 依赖
 └── README.md                   # 本文件
 ```
@@ -107,11 +107,11 @@ pip install -r requirements.txt
 
 ### 2. 配置环境变量
 
-复制 `.env_example` 为 `.env`，填入真实 API Key 与数据库端点：
+复制 `.env.example` 为 `.env`，填入真实 API Key 与数据库端点：
 
 ```bash
-cp .env_example .env       # Linux / macOS
-copy .env_example .env     # Windows
+cp .env.example .env       # Linux / macOS
+copy .env.example .env     # Windows
 ```
 
 至少需要配置：
