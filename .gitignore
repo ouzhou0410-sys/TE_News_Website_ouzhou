@@ -48,6 +48,7 @@ debug_*.html
 
 # Test and example files
 test_*.py
+!tests/test_*.py
 example_*.py
 quick_start_*.py
 

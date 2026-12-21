@@ -208,7 +208,7 @@ class RetailAdapter:
         
         # 匹配模式：数字+万+辆（具体数值）
         # 例如：91.3万辆、801.2万辆、99.9万辆、1,118.5万辆
-        value_pattern = r'(\d{1,3}(?:,\d{3})*(?:\.\d+)?万辆)'
+        value_pattern = r'(\d+(?:,\d{3})*(?:\.\d+)?万辆)'
         text = re.sub(value_pattern, r'[[p:\1]]', text)
         
         # 匹配模式：同比下降X% （去除"同比去年6月"等时间描述）
@@ -233,7 +233,7 @@ class RetailAdapter:
         1. 选取"乘用车："字段的所有文字
         2. 去除"去年同期"字段
         3. 将"较上月同期"替换为"环比"
-        4. 整段拆分为两行，零售句一行，批发句一行（通过\n换行）
+        4. 按句号或分号分行，保留全部句子（通过\n换行）
         5. 为数据添加标注符号 [[p:...]], [[d:...]], [[u:...]]
         
         Args:
@@ -252,27 +252,18 @@ class RetailAdapter:
         # 将"较上月同期"替换为"环比"
         text = text.replace('较上月同期', '环比')
         
-        # 按分号分割句子
-        sentences = text.split('；')
+        # 兼容中文句号、中英文分号；不要按小数点拆分。
+        sentences = re.split(r'[；;。]+', text)
         
         # 过滤空句子并清理空格
         sentences = [s.strip() for s in sentences if s.strip()]
         
-        # 应该有两句话：零售和批发
-        if len(sentences) >= 2:
-            # 第一句是零售，第二句是批发
-            retail_line = sentences[0].strip() + '；'
-            wholesale_line = sentences[1].strip() + '。'
-            
-            result = f"{retail_line}\n{wholesale_line}"
-            
-            # 为数据添加标注符号
-            result = self._add_data_markers(result)
-            
-            return result
-        else:
-            # 如果只有一句，直接返回
-            return text
+        # 保留全部句子，避免超过两句时丢失累计数据等内容。
+        if not sentences:
+            return ''
+        result = '；\n'.join(sentences) + '。'
+        # 单句和多句都必须添加标记。
+        return self._add_data_markers(result)
     
     def run(self) -> List[Dict]:
         """
